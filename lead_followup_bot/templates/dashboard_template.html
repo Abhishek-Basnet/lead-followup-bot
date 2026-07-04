@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Shift Log — Lead Follow-Up Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Arvo:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #ECE6D3;
+    --paper-dim: #E1DAC3;
+    --ink: #24261F;
+    --ink-soft: #5B5D50;
+    --pine: #2F4A3E;
+    --brass: #B8863B;
+    --status-new: #3D5A73;
+    --status-warm: #45604F;
+    --status-stale: #7D5623;
+    --status-cold: #8B3B29;
+
+    --font-display: 'Arvo', Georgia, 'Times New Roman', serif;
+    --font-body: 'IBM Plex Sans', -apple-system, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', 'SFMono-Regular', Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+  }
+
+  a { color: inherit; }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brass);
+    outline-offset: 2px;
+  }
+
+  .wrap {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 18px 60px;
+  }
+
+  /* ---------- Header ---------- */
+
+  .shift-header {
+    background: var(--pine);
+    color: var(--paper);
+    padding: 28px 18px 22px;
+    margin-bottom: 22px;
+  }
+
+  .shift-header__inner {
+    max-width: 760px;
+    margin: 0 auto;
+  }
+
+  .shift-header__brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .shift-header__mark {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  .shift-header__brand h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.5rem;
+    margin: 0;
+    letter-spacing: 0.01em;
+  }
+
+  .shift-header__subtitle {
+    margin: 2px 0 0;
+    font-size: 0.85rem;
+    color: rgba(236, 230, 211, 0.75);
+    font-family: var(--font-mono);
+    letter-spacing: 0.04em;
+  }
+
+  .shift-header__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0 18px;
+  }
+
+  .meta-chip {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    border: 1px solid rgba(236, 230, 211, 0.35);
+    border-radius: 3px;
+    padding: 4px 9px;
+    color: rgba(236, 230, 211, 0.9);
+  }
+
+  .shift-header__action {
+    margin-bottom: 16px;
+  }
+
+  .run-btn {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: var(--brass);
+    color: var(--pine);
+    border: none;
+    border-radius: 4px;
+    padding: 10px 18px;
+    font-weight: 600;
+  }
+
+  .run-btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+
+  .run-btn:disabled {
+    opacity: 0.65;
+    cursor: default;
+  }
+
+  .run-status {
+    margin: 9px 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: rgba(236, 230, 211, 0.8);
+  }
+
+  .run-status.is-error {
+    color: #E3A08F;
+  }
+
+  .shift-header__stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .stat-chip {
+    background: rgba(236, 230, 211, 0.08);
+    border: 1px solid rgba(236, 230, 211, 0.22);
+    border-radius: 5px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+
+  .stat-chip__num {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+
+  .stat-chip__label {
+    display: block;
+    margin-top: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(236, 230, 211, 0.7);
+  }
+
+  .stat-chip--new .stat-chip__num { color: #A9C2D6; }
+  .stat-chip--warm .stat-chip__num { color: #A9C9AF; }
+  .stat-chip--stale .stat-chip__num { color: #E0B87C; }
+  .stat-chip--cold .stat-chip__num { color: #E3A08F; }
+
+  /* ---------- Filter bar ---------- */
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .filter-btn {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    background: transparent;
+    border: 1px solid rgba(36, 38, 31, 0.3);
+    border-radius: 999px;
+    padding: 7px 14px 7px 12px;
+    color: var(--ink-soft);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .filter-btn::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1px solid var(--ink-soft);
+    display: inline-block;
+  }
+
+  .filter-btn.is-active {
+    border-color: var(--pine);
+    color: var(--pine);
+    background: rgba(47, 74, 62, 0.08);
+    font-weight: 500;
+  }
+
+  .filter-btn.is-active::before {
+    background: var(--pine);
+    border-color: var(--pine);
+  }
+
+  /* ---------- Tickets ---------- */
+
+  .ticket-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .ticket {
+    position: relative;
+    display: flex;
+    background: var(--paper);
+    border: 1px solid rgba(36, 38, 31, 0.18);
+    border-radius: 6px;
+    overflow: hidden;
+    animation: rise 0.35s ease both;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .ticket__perf {
+    flex: 0 0 16px;
+    background-color: var(--pine);
+    background-image: radial-gradient(circle, var(--paper) 3.2px, transparent 3.6px);
+    background-size: 16px 15px;
+    background-position: center top 7px;
+  }
+
+  .ticket__body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ticket__toggle {
+    width: 100%;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 14px 16px 12px;
+    display: block;
+  }
+
+  .ticket__headline {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .ticket__id {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--ink-soft);
+  }
+
+  .ticket__name {
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 700;
+    margin: 0;
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .stamp {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 999px;
+    color: var(--paper);
+    transform: rotate(-3deg);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .stamp--new { background: var(--status-new); }
+  .stamp--warm { background: var(--status-warm); }
+  .stamp--stale { background: var(--status-stale); }
+  .stamp--cold { background: var(--status-cold); }
+
+  .ticket__sub {
+    margin-top: 6px;
+    font-size: 0.87rem;
+    color: var(--ink-soft);
+  }
+
+  .ticket__sub .dot {
+    margin: 0 5px;
+  }
+
+  .ticket__meta-row {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+  }
+
+  .chevron {
+    width: 9px;
+    height: 9px;
+    border-right: 1.5px solid var(--ink-soft);
+    border-bottom: 1.5px solid var(--ink-soft);
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+  }
+
+  .ticket__toggle[aria-expanded="true"] .chevron {
+    transform: rotate(-135deg);
+  }
+
+  .ticket__detail {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.25s ease;
+    padding: 0 16px;
+  }
+
+  .ticket__detail dl {
+    margin: 0 0 4px;
+    padding-top: 4px;
+  }
+
+  .detail-row {
+    display: flex;
+    gap: 10px;
+    font-size: 0.85rem;
+    padding: 5px 0;
+    border-top: 1px solid rgba(36, 38, 31, 0.1);
+  }
+
+  .detail-row dt {
+    flex: 0 0 68px;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding-top: 2px;
+  }
+
+  .detail-row dd {
+    margin: 0;
+    flex: 1;
+  }
+
+  .receipt {
+    margin: 12px 0 16px;
+    border: 1px dashed rgba(36, 38, 31, 0.35);
+    border-radius: 4px;
+    padding: 12px 14px;
+    background: var(--paper-dim);
+  }
+
+  .receipt__label {
+    font-family: var(--font-mono);
+    font-size: 0.63rem;
+    letter-spacing: 0.1em;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+  }
+
+  .receipt__body {
+    font-family: var(--font-mono);
+    font-size: 0.83rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    color: var(--ink);
+    margin: 0;
+  }
+
+  .no-action {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+    font-style: italic;
+    padding: 4px 0 16px;
+    margin: 0;
+  }
+
+  .empty-state {
+    text-align: center;
+    color: var(--ink-soft);
+    padding: 40px 0;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+  }
+
+  .shift-footer {
+    max-width: 760px;
+    margin: 30px auto 0;
+    padding: 0 18px;
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    line-height: 1.5;
+  }
+
+  @media (max-width: 520px) {
+    .shift-header__stats { grid-template-columns: repeat(2, 1fr); }
+    .detail-row { flex-direction: column; gap: 2px; }
+    .detail-row dt { flex: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ticket { animation: none; }
+    .ticket__detail, .chevron { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="shift-header">
+    <div class="shift-header__inner">
+      <div class="shift-header__brand">
+        <svg class="shift-header__mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.25"/>
+          <path d="M12 7.25v5l3.4 2"/>
+        </svg>
+        <div>
+          <h1>Shift Log</h1>
+          <p class="shift-header__subtitle">Lead Follow-Up Agent</p>
+        </div>
+      </div>
+      <div class="shift-header__meta">
+        <span class="meta-chip">RUN <span id="meta-run-at"></span></span>
+        <span class="meta-chip" id="meta-mode"></span>
+        <span class="meta-chip" id="meta-source"></span>
+        <span class="meta-chip" id="meta-send"></span>
+      </div>
+      <div class="shift-header__action">
+        <button id="run-agent-btn" class="run-btn" type="button">Run Agent Now</button>
+        <p id="run-status" class="run-status" role="status" aria-live="polite" hidden></p>
+      </div>
+      <div class="shift-header__stats" id="stat-row"></div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <nav class="filter-bar" aria-label="Filter leads by status">
+      <button class="filter-btn is-active" data-filter="all" type="button">All <span id="count-all"></span></button>
+      <button class="filter-btn" data-filter="new" type="button">New <span id="count-new"></span></button>
+      <button class="filter-btn" data-filter="warm" type="button">Warm <span id="count-warm"></span></button>
+      <button class="filter-btn" data-filter="stale" type="button">Stale <span id="count-stale"></span></button>
+      <button class="filter-btn" data-filter="cold" type="button">Cold <span id="count-cold"></span></button>
+    </nav>
+
+    <main class="ticket-list" id="ticket-list" aria-live="polite"></main>
+    <p class="empty-state" id="empty-state" hidden>No leads match this filter.</p>
+  </div>
+
+  <footer class="shift-footer">
+    <p>Reading leads from a local file today — swaps to Google Sheets or Airtable without touching this dashboard. Drafts are logged here, not sent — swaps to Resend or SendGrid the same way.</p>
+  </footer>
+
+<script>
+  let DATA = %%RUN_DATA_JSON%%;
+
+  const STATUS_LABEL = { new: 'New', warm: 'Warm', stale: 'Stale', cold: 'Cold' };
+
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str ?? '';
+    return div.innerHTML;
+  }
+
+  function daysLabel(entry) {
+    if (entry.last_contacted === null) return 'Never contacted';
+    const d = entry.days_since_contact;
+    if (d === 0) return 'Contacted today';
+    if (d === 1) return 'Contacted 1 day ago';
+    return `Contacted ${d} days ago`;
+  }
+
+  function renderStats() {
+    const order = ['new', 'warm', 'stale', 'cold'];
+    document.getElementById('stat-row').innerHTML = order.map(s => `
+      <div class="stat-chip stat-chip--${s}">
+        <span class="stat-chip__num">${DATA.counts[s]}</span>
+        <span class="stat-chip__label">${STATUS_LABEL[s]}</span>
+      </div>
+    `).join('');
+
+    document.getElementById('meta-run-at').textContent = DATA.run_at.replace('T', ' ');
+
+    const modes = new Set(DATA.leads.filter(l => l.draft_mode).map(l => l.draft_mode));
+    let modeLabel = 'NO DRAFTS THIS RUN';
+    if (modes.has('live')) modeLabel = 'LIVE — CLAUDE API';
+    else if (modes.size) modeLabel = 'MOCK — OFFLINE TEMPLATE';
+    document.getElementById('meta-mode').textContent = modeLabel;
+
+    const SOURCE_LABEL = {
+      LocalFileLeadSource: 'SOURCE: LOCAL FILE',
+      MCPGoogleSheetsLeadSource: 'SOURCE: SHEETS (LIVE)',
+    };
+    const SEND_LABEL = {
+      LogNotifier: 'SEND: LOGGED ONLY',
+      MCPGmailNotifier: 'SEND: GMAIL (LIVE)',
+    };
+    document.getElementById('meta-source').textContent =
+      SOURCE_LABEL[DATA.lead_source_mode] || 'SOURCE: LOCAL FILE';
+    document.getElementById('meta-send').textContent =
+      SEND_LABEL[DATA.notifier_mode] || 'SEND: LOGGED ONLY';
+
+    document.getElementById('count-all').textContent = DATA.total_leads;
+    order.forEach(s => {
+      document.getElementById(`count-${s}`).textContent = DATA.counts[s];
+    });
+  }
+
+  function ticketHtml(entry, index) {
+    const status = entry.status;
+    let receiptLabel = `DRAFTED &middot; ${entry.draft_mode === 'live' ? 'LIVE' : 'MOCK'}`;
+    if (entry.sent === true) receiptLabel += ' &middot; SENT VIA GMAIL';
+    else if (entry.sent_channel === 'log-fallback') receiptLabel += ' &middot; SEND FAILED, LOGGED';
+
+    const draftSection = entry.draft
+      ? `
+        <div class="receipt">
+          <div class="receipt__label">${receiptLabel}</div>
+          <pre class="receipt__body">${escapeHtml(entry.draft)}</pre>
+        </div>`
+      : `<p class="no-action">No action needed — contacted recently.</p>`;
+
+    return `
+      <article class="ticket" data-status="${status}" style="animation-delay:${Math.min(index * 30, 300)}ms">
+        <div class="ticket__perf" aria-hidden="true"></div>
+        <div class="ticket__body">
+          <button class="ticket__toggle" aria-expanded="false" type="button">
+            <div class="ticket__headline">
+              <span class="ticket__id">${entry.id}</span>
+              <h2 class="ticket__name">${escapeHtml(entry.name)}</h2>
+              <span class="stamp stamp--${status}">${STATUS_LABEL[status]}</span>
+            </div>
+            <div class="ticket__sub">
+              <span>${escapeHtml(entry.company || '')}</span>
+              <span class="dot">&middot;</span>
+              <span>${escapeHtml(entry.interest)}</span>
+            </div>
+            <div class="ticket__meta-row">
+              <span>${daysLabel(entry)}</span>
+              <span class="chevron" aria-hidden="true"></span>
+            </div>
+          </button>
+          <div class="ticket__detail">
+            <dl>
+              <div class="detail-row"><dt>Source</dt><dd>${escapeHtml(entry.source)}</dd></div>
+              <div class="detail-row"><dt>Notes</dt><dd>${escapeHtml(entry.notes || '—')}</dd></div>
+            </dl>
+            ${draftSection}
+          </div>
+        </div>
+      </article>
+    `;
+  }
+
+  function renderTickets(filter) {
+    const list = document.getElementById('ticket-list');
+    const empty = document.getElementById('empty-state');
+    const leads = filter === 'all' ? DATA.leads : DATA.leads.filter(l => l.status === filter);
+
+    if (!leads.length) {
+      list.innerHTML = '';
+      empty.hidden = false;
+      return;
+    }
+    empty.hidden = true;
+    list.innerHTML = leads.map(ticketHtml).join('');
+
+    list.querySelectorAll('.ticket__toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const expanded = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', String(!expanded));
+        const detail = btn.nextElementSibling;
+        detail.style.maxHeight = expanded ? null : detail.scrollHeight + 'px';
+      });
+    });
+  }
+
+  function initFilters() {
+    const buttons = document.querySelectorAll('.filter-btn');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        renderTickets(btn.dataset.filter);
+      });
+    });
+  }
+
+  function currentFilter() {
+    const active = document.querySelector('.filter-btn.is-active');
+    return active ? active.dataset.filter : 'all';
+  }
+
+  async function runAgentLive() {
+    const btn = document.getElementById('run-agent-btn');
+    const status = document.getElementById('run-status');
+
+    btn.disabled = true;
+    btn.textContent = 'Running…';
+    status.hidden = true;
+    status.classList.remove('is-error');
+
+    try {
+      const res = await fetch('/api/run-agent', { method: 'POST' });
+      if (!res.ok) throw new Error(`Server responded ${res.status}`);
+      DATA = await res.json();
+      renderStats();
+      renderTickets(currentFilter());
+      status.textContent = 'Live run complete — leads rescored and follow-ups redrafted just now.';
+      status.hidden = false;
+    } catch (err) {
+      status.textContent = "Couldn't reach the live agent — this endpoint only runs once deployed on Vercel (or via \u2018vercel dev\u2019 locally). Showing the last available run instead.";
+      status.classList.add('is-error');
+      status.hidden = false;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Run Agent Now';
+    }
+  }
+
+  document.getElementById('run-agent-btn').addEventListener('click', runAgentLive);
+
+  renderStats();
+  initFilters();
+  renderTickets('all');
+</script>
+
+</body>
+</html>

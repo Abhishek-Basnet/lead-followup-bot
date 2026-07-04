@@ -1,0 +1,102 @@
+[
+  {
+    "id": "L001",
+    "name": "Jordan Alvarez",
+    "email": "jordan.alvarez@shineandsealdetailing.com",
+    "company": "Shine & Seal Mobile Detailing",
+    "source": "Website Form",
+    "interest": "AI employee to handle booking and follow-up on missed calls",
+    "last_contacted": null,
+    "notes": "Filled out the contact form after reading the pricing page. Solo operator, roughly 15 bookings a week, currently tracks everything in a notebook."
+  },
+  {
+    "id": "L002",
+    "name": "Priya Natarajan",
+    "email": "priya@brightsmileortho.com",
+    "company": "Bright Smile Orthodontics",
+    "source": "Referral",
+    "interest": "Automating new-patient intake follow-ups",
+    "last_contacted": null,
+    "notes": "Referred by an existing client. Front office says they're losing new-patient leads during the back-to-school rush."
+  },
+  {
+    "id": "L003",
+    "name": "Marcus Webb",
+    "email": "marcus.webb@webbhvac.com",
+    "company": "Webb HVAC & Air",
+    "source": "Cold Outreach",
+    "interest": "Dispatch and scheduling bot for emergency calls",
+    "last_contacted": "2026-06-30",
+    "notes": "Had a 20-minute intro call. Liked the CEO Analyst case study and wants something similar for job costing."
+  },
+  {
+    "id": "L004",
+    "name": "Dana Okafor",
+    "email": "dana@peakformcoaching.com",
+    "company": "Peak Form Coaching",
+    "source": "Instagram DM",
+    "interest": "Client onboarding and workout programming automation",
+    "last_contacted": "2026-06-28",
+    "notes": "Compared us to a competitor's CoachRx integration. Price-sensitive, asked about monthly vs. one-time cost."
+  },
+  {
+    "id": "L005",
+    "name": "Terrence Liu",
+    "email": "terrence@libertyautogroupmi.com",
+    "company": "Liberty Auto Group",
+    "source": "Website Form",
+    "interest": "Sales and inventory reporting bot",
+    "last_contacted": "2026-06-24",
+    "notes": "GM wants a YoY sales dashboard like the one in our case study. Said he was 'circling back after the holiday weekend.'"
+  },
+  {
+    "id": "L006",
+    "name": "Angela Ruiz",
+    "email": "angela.ruiz@puresoftwash.com",
+    "company": "Pure Softwash Co.",
+    "source": "Google Ads",
+    "interest": "Full ops system covering financials, sales, and scheduling",
+    "last_contacted": "2026-06-21",
+    "notes": "Very close fit to the softwash case study. We sent a demo video 9 days ago, no reply since."
+  },
+  {
+    "id": "L007",
+    "name": "Ben Okonkwo",
+    "email": "ben@ridewave.co",
+    "company": "RideWave Micromobility",
+    "source": "Partner Intro",
+    "interest": "Multi-city operations coordination AI",
+    "last_contacted": "2026-06-19",
+    "notes": "VC-backed, moves fast but hard to pin down. Second call has been rescheduled twice."
+  },
+  {
+    "id": "L008",
+    "name": "Sofia Marchetti",
+    "email": "sofia@marchettilawgroup.com",
+    "company": "Marchetti Law Group",
+    "source": "LinkedIn",
+    "interest": "Client intake and calendar coordination",
+    "last_contacted": "2026-06-10",
+    "notes": "Interested but said budget approval was 'a few weeks out' three weeks ago."
+  },
+  {
+    "id": "L009",
+    "name": "Grace Kim",
+    "email": "grace@kimperformance.co",
+    "company": "Kim Performance Peptides",
+    "source": "Website Form",
+    "interest": "Customer inquiry and order coordination automation",
+    "last_contacted": "2026-06-05",
+    "notes": "Asked for pricing tiers. Went quiet right after we sent them over."
+  },
+  {
+    "id": "L010",
+    "name": "Hector Reyes",
+    "email": "hector@reyesroofingtx.com",
+    "company": "Reyes Roofing",
+    "source": "Cold Outreach",
+    "interest": "Lead follow-up for storm-damage inquiries",
+    "last_contacted": "2026-05-22",
+    "notes": "Seasonal business. Said to check back 'closer to summer' — it's now summer."
+  }
+]

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "python3 run.py",
+  "outputDirectory": "output",
+  "functions": {
+    "api/run-agent.py": {
+      "maxDuration": 120
+    }
+  }
+}

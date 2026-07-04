@@ -1,0 +1,22 @@
+# Core pipeline (source -> scorer -> drafter -> notifier -> dashboard)
+# uses only the Python standard library in mock mode — running `python
+# run.py` locally needs no install at all.
+#
+# anthropic is listed here so Vercel installs it when building the
+# /api/run-agent.py function. It powers three optional live features,
+# each gated behind its own env vars (see .env.example):
+#   - drafting with Claude instead of offline templates
+#   - pulling leads from a live Google Sheet via MCP
+#   - sending follow-ups for real via Gmail via MCP
+# 0.50+ for MCP connector (client.beta.messages.create with mcp_servers).
+anthropic>=0.50.0
+
+# Uncomment if you'd rather manage Google Sheets access yourself instead
+# of through an MCP server:
+# gspread>=6.0.0
+# google-auth>=2.30.0
+
+# Uncomment for Airtable, or for direct (non-MCP) email sending:
+# pyairtable>=3.0.0
+# resend>=2.0.0
+# sendgrid>=6.11.0
