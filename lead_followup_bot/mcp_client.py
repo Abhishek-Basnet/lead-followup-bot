@@ -12,7 +12,8 @@ Docs: https://platform.claude.com/docs/en/agents-and-tools/mcp-connector
 import os
 from typing import Optional, TypedDict
 
-MODEL = "claude-sonnet-5"
+from .config import get_model
+
 MCP_BETA_HEADER = "mcp-client-2025-11-20"
 
 
@@ -46,34 +47,30 @@ def call_with_mcp(
     system_prompt: str = "",
     token: Optional[str] = None,
     max_tokens: int = 1500,
+    client: Optional[object] = None,
 ) -> MCPCallResult:
-    """Send one message to Claude with a remote MCP server attached.
-
-    Tool discovery and execution both happen server-side, inside this
-    single call -- no manual tool-result round trip needed, same as the
-    built-in web_search tool.
-
-    Checks two different things that can each independently fail: whether
-    a tool was called at all (tool_calls), and whether the tool itself
-    reported success (tool_errors) -- an MCP server can return a
-    perfectly valid response that is, at the application level, a
-    failure ("insufficient permissions", "recipient invalid"), and that's
-    invisible if you only check that a tool_use block exists.
-    """
-    api_key = os.environ.get("ANTHROPIC_API_KEY")
-    if not api_key:
-        return {"text": "", "tool_calls": [], "tool_errors": [], "error": "ANTHROPIC_API_KEY not set"}
+    """Send one message to Claude with a remote MCP server attached."""
+    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if not api_key and client is None:
+        return {
+            "text": "",
+            "tool_calls": [],
+            "tool_errors": [],
+            "error": "ANTHROPIC_API_KEY not set",
+        }
 
     mcp_server: dict = {"type": "url", "url": server_url, "name": server_name}
     if token:
         mcp_server["authorization_token"] = token
 
     try:
-        import anthropic
+        if client is None:
+            import anthropic
 
-        client = anthropic.Anthropic()
+            client = anthropic.Anthropic()
+
         response = client.beta.messages.create(
-            model=MODEL,
+            model=get_model(),
             max_tokens=max_tokens,
             system=system_prompt,
             messages=[{"role": "user", "content": user_prompt}],

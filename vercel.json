@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "buildCommand": "python3 run.py",
+  "buildCommand": "python3 run.py --dry-run",
   "outputDirectory": "output",
   "functions": {
     "api/run-agent.py": {
