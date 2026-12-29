@@ -1,235 +1,193 @@
 # Lead Follow-Up Agent
 
-An autonomous agent that watches a lead list, decides which leads have
-gone quiet, and drafts a personalized follow-up for each one â€” without
-being asked. Point it at a live CRM and a real email provider and it's
-the "Sales Bot" pattern running for real.
+An autonomous agent that watches a lead list, scores who has gone quiet, drafts a personalized follow-up (subject + body) for each one, and renders a self-contained **Shift Log** dashboard.
 
-By default it reads leads from a local JSON file and only drafts + logs
-(nothing is actually sent) â€” a demo that always runs, with zero setup.
-Turn on real connectors when you want to show more:
+By default it runs in safe offline mode: it reads sample leads from `data/leads.json`, drafts follow-ups with stage-aware templates, and **logs only** (nothing is emailed). When you are ready to go live, plug in:
 
-- **Google Sheets**, live, via MCP â€” reads leads from an actual
-  spreadsheet instead of `data/leads.json`
-- **Gmail**, live, via MCP â€” sends the drafted follow-up for real
-  instead of just logging it
+- **Claude API** (`ANTHROPIC_API_KEY`) — writes tailored follow-up subjects and bodies instead of using offline templates.
+- **Google Sheets via MCP** — reads leads from a live spreadsheet instead of `data/leads.json`.
+- **Gmail via MCP** — sends drafted follow-ups for real (behind explicit safety gates).
 
-See [Live connectors via MCP](#live-connectors-via-mcp). The dashboard's
-**Run Agent Now** button calls a live serverless endpoint and re-renders
-with a fresh run either way â€” see [Deploy to Vercel](#deploy-to-vercel).
+The dashboard's **Run Agent Now** button calls the serverless endpoint at `api/run-agent.py` to trigger a fresh run on demand — see [Deploy to Vercel](#deploy-to-vercel).
 
 ## Quickstart
 
 ```bash
-cd lead-followup-bot
 python run.py
 ```
 
-That's it â€” no install required. With no `ANTHROPIC_API_KEY` set, drafts
-come from an offline template so the demo always works. Then open
-`output/index.html` in a browser.
+No package install is required in offline/mock mode (standard library only). Open `output/index.html` in your browser to inspect the dashboard.
 
-To draft with Claude instead of the offline template:
+To draft with Claude instead of offline templates:
 
 ```bash
 pip install -r requirements.txt
-export ANTHROPIC_API_KEY=sk-ant-...
+cp .env.example .env
+# add your ANTHROPIC_API_KEY in .env (run.py loads .env automatically)
 python run.py
 ```
 
-To get the same output every time (useful right before a demo):
+### Common CLI options
 
 ```bash
-python run.py --today 2026-07-02
+python run.py --today 2026-07-02                                # reproducible demo run
+python run.py --dry-run                                         # suppress live Gmail sending
+python run.py --sent-log output/sent.json --cooldown-days 7     # avoid re-emailing recent contacts
+python run.py --leads path/to/leads.json --output-dir output    # custom input/output paths
+python run.py --max-workers 4                                   # concurrent drafting/sending workers
 ```
 
-## What it does
+## How it works
 
-The same pipeline runs from two entrypoints: `run.py` (CLI, and what
-Vercel's build step calls) and `api/run-agent.py` (the live endpoint
-behind **Run Agent Now**). Both just call `run_agent()` â€” nothing about
-the pipeline itself changes based on who's asking.
+Both entrypoints — `run.py` (CLI / Vercel build) and `api/run-agent.py` (`POST /api/run-agent`) — execute the same `run_agent()` pipeline:
 
-```
-data/leads.json  or  a live Google Sheet (via MCP)
-      â”‚
-      â–¼
- LeadSource.get_leads()        (1) pull leads â€” local file by default,
-      â”‚                            MCP Sheets if configured
-      â–¼
- score_leads()                 (2) classify: new / warm / stale / cold
-      â”‚
-      â–¼
- draft_followup()  per lead    (3) Claude drafts a follow-up (or offline
-      â”‚                            template if no API key / call fails)
-      â–¼
- Notifier.send()                (4) log the draft by default, or send it
-      â”‚                             for real via Gmail (MCP) if enabled
-      â–¼
+```text
+data/leads.json  or  live Google Sheet (via MCP)
+      |
+      v
+ LeadSource.get_leads()     (1) pull leads (safe date parsing + JSON extraction)
+      |
+      v
+ score_leads()              (2) classify: new / warm / stale / cold (UTC)
+      |
+      v
+ draft_followup()           (3) stage-aware subject + body (Claude or template fallback)
+      |
+      v
+ Notifier.send()            (4) log only (default / --dry-run) or send via Gmail MCP
+      |
+      v
  output/run_log.json  +  output/index.html
 ```
 
-Scoring rule (tunable in `lead_followup_bot/scorer.py`):
+### Lead scoring
 
-| Status | Meaning                         |
-|--------|----------------------------------|
-| `new`  | never contacted                  |
-| `warm` | contacted in the last 7 days     |
-| `stale`| 7â€“13 days since contact          |
-| `cold` | 14+ days since contact           |
+Thresholds default to `7` and `14` days (override with `STALE_AFTER_DAYS` and `COLD_AFTER_DAYS`):
 
-`new`, `stale`, and `cold` leads get a drafted follow-up. `warm` leads
-are left alone on purpose â€” the agent shouldn't nag someone it just
-talked to.
+| Status | Meaning | Action |
+|--------|---------|--------|
+| `new` | Never contacted | Drafted |
+| `warm` | Contacted in the last 6 days (future dates clamped to `0`) | Skipped |
+| `stale` | 7–13 days since last contact | Drafted |
+| `cold` | 14+ days since last contact | Drafted |
 
-## Why it's built this way
+Leads emailed within `--cooldown-days` (when `--sent-log` is configured) are marked `cooldown-skipped` and left alone.
 
-- **`LeadSource` / `Notifier` are abstract interfaces**, not hardcoded
-  calls. `agent.py` only ever talks to those interfaces, so swapping the
-  data source or the send channel never touches the orchestration logic â€”
-  same pattern as connecting a new tool to an existing agent.
-- **Drafting degrades instead of crashing.** No API key, a network hiccup,
-  a rate limit â€” any of those fall back to a template draft with the
-  failure reason logged, rather than taking down the whole run. A demo
-  bot that dies mid-run because of a flaky API call is worse than one
-  that's occasionally generic.
-- **The dashboard works both ways.** It loads instantly from a
-  build-time snapshot baked into the HTML â€” nothing to host, nothing to
-  keep running to view it. The **Run Agent Now** button calls
-  `api/run-agent.py`, a Vercel Python function that imports and runs the
-  exact same `run_agent()` the CLI uses, so a click triggers a genuine
-  fresh run (real Claude drafts, if the API key is set) instead of
-  replaying cached data.
-- **Reads fail loudly, sends fail quietly.** If the live Sheets source
-  is configured and the MCP call fails, `run_agent()` raises â€” silently
-  falling back to different (local) data would be more misleading than
-  an honest error. If live Gmail sending fails, it falls back to logging
-  instead, the same reasoning as the drafter: one bad email tool call
-  shouldn't take down the whole run.
-- **"A tool was called" and "the tool succeeded" are checked separately.**
-  `mcp_client.py` inspects both `mcp_tool_use` blocks (was a tool
-  invoked at all) and `mcp_tool_result` blocks (did it report an error).
-  An MCP server can return a well-formed response that's an application-level
-  failure â€” wrong permissions, invalid recipient â€” and that's invisible
-  if you only check that a tool was called.
+## Security & reliability highlights
+
+- **Protected HTTP endpoint (`api/run-agent.py`)**
+  - Set `RUN_AGENT_SECRET` to require `Authorization: Bearer <secret>` on `POST /api/run-agent` (constant-time check).
+  - Restricts cross-origin requests via `ALLOWED_ORIGINS` (comma-separated); defaults to same-origin only.
+  - Refuses unauthenticated live sends: if `ENABLE_LIVE_SEND=true` without `RUN_AGENT_SECRET`, the endpoint automatically forces `dry_run=True` and appends a warning.
+  - Logs full tracebacks server-side and returns generic error JSON on `500` responses.
+- **Deduplication & safe builds**
+  - `vercel.json` runs `python3 run.py --dry-run` at build time so deploys never accidentally send emails.
+  - Optional `--sent-log` + `--cooldown-days` prevents duplicate follow-ups across runs.
+- **Prompt-injection & header-injection guards**
+  - Untrusted lead fields are wrapped in `<lead_data>` delimiters during drafting and email bodies in `<email_body>` delimiters when calling Gmail MCP.
+  - Recipient addresses are validated and email subject lines are stripped of CR/LF/control characters before sending.
+- **XSS-safe dashboard rendering**
+  - `report.py` escapes `</script` case-insensitively plus `\u2028`/`\u2029` when embedding JSON; `dashboard_template.html` escapes all rendered fields (including `entry.id`) and validates status values.
+- **Honest error & warning reporting**
+  - `draft_error`, `send_error`, `mock-fallback` drafts, failed sends, and partial MCP env configurations are preserved in `run_log.json` and displayed clearly in the dashboard.
+- **Performance**
+  - Reuses a single Anthropic client per run and processes leads concurrently with a bounded `ThreadPoolExecutor` (`--max-workers`).
 
 ## Live connectors via MCP
 
-Both connectors are **off by default** â€” the bot runs exactly as before
-until you configure them. Each needs an MCP server URL and a token,
-which come from wherever you connect Gmail/Sheets to MCP. The easiest
-path if you don't want to register your own OAuth app per service is a
-hosted connector platform like [Composio](https://composio.dev): connect
-Gmail and Google Sheets there once, and it gives you back a per-user MCP
-server URL + token for each. Anthropic also maintains a directory of
-[remote MCP servers](https://docs.anthropic.com/en/docs/agents-and-tools/remote-mcp-servers)
-if you'd rather use a different provider.
+Both connectors are **off by default**. To connect without building your own OAuth apps, you can use a hosted MCP provider such as [Composio](https://composio.dev) or another provider from Anthropic's [remote MCP servers](https://docs.anthropic.com/en/docs/agents-and-tools/remote-mcp-servers) directory. Because Claude's MCP connector calls the server from Anthropic's cloud, the server URL must be **publicly reachable** (not `localhost`).
 
-Claude's MCP connector reaches out to these servers directly from
-Anthropic's cloud, so the URL has to be **publicly reachable** â€” a
-`localhost` server won't work even during local testing.
+**Google Sheets (reading leads):** set all three of `MCP_SHEETS_SERVER_URL`, `MCP_SHEETS_TOKEN`, and `LEADS_SPREADSHEET`. If only some are set, the agent prints a warning and falls back to `data/leads.json`. Recommended header row:
 
-**Google Sheets (reading leads):** set `MCP_SHEETS_SERVER_URL`,
-`MCP_SHEETS_TOKEN`, and `LEADS_SPREADSHEET` (the sheet's name or URL â€”
-whatever you'd naturally tell someone to find it). All three are
-required together, or it falls back to `data/leads.json`. Give the sheet
-this header row so the column mapping is unambiguous:
-
-```
+```text
 id | name | email | company | source | interest | last_contacted | notes
 ```
 
-**Gmail (sending follow-ups):** set `MCP_GMAIL_SERVER_URL`,
-`MCP_GMAIL_TOKEN`, **and** `ENABLE_LIVE_SEND=true`. That third flag is a
-deliberate extra step â€” unlike reading a sheet, sending email has a
-real, external effect, so it shouldn't turn on just because credentials
-happen to be present. **Don't enable this against the sample
-`data/leads.json` as-is** â€” those are fictional addresses I made up for
-the demo; swap in your own email (or real leads you're allowed to
-contact) first.
-
-Both are implemented in `lead_followup_bot/mcp_client.py`, one shared
-function that any future MCP-based connector can reuse â€” the pattern
-that already worked for `LeadSource`/`Notifier` extends naturally to
-this too.
+**Gmail (sending follow-ups):** set `MCP_GMAIL_SERVER_URL`, `MCP_GMAIL_TOKEN`, **and** `ENABLE_LIVE_SEND=true`. Do **not** enable live sending against the fictional addresses in `data/leads.json`.
 
 ### Non-MCP alternatives
 
-If you'd rather manage your own credentials directly instead of through
-an MCP server: `GoogleSheetsLeadSource` in `lead_source.py` sketches a
-`gspread`-based version, and `ResendNotifier`/`SendGridNotifier` in
-`notifier.py` sketch direct-API email sending. All three currently raise
-`NotImplementedError` with the implementation shape commented in â€”
-they're a starting point, not wired up.
+`GoogleSheetsLeadSource` (`lead_source.py`), `ResendNotifier`, and `SendGridNotifier` (`notifier.py`) provide stubbed interfaces if you prefer direct SDK integrations instead of MCP (direct email APIs also keep the send step out of an LLM prompt).
+
+## Environment variables
+
+See [`.env.example`](.env.example) for the complete template:
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `ANTHROPIC_API_KEY` | *(unset)* | Enables live Claude drafting and MCP connectors |
+| `ANTHROPIC_MODEL` | `claude-sonnet-5` | Override the Claude model used for drafting & MCP |
+| `SENDER_NAME` | *(unset)* | Optional sender name for draft sign-offs |
+| `COMPANY_NAME` | *(unset)* | Optional sender company context for Claude drafts |
+| `STALE_AFTER_DAYS` | `7` | Days without contact before a lead is `stale` |
+| `COLD_AFTER_DAYS` | `14` | Days without contact before a lead is `cold` |
+| `SEND_COOLDOWN_DAYS` | `0` | Default cooldown window used with `--sent-log` |
+| `RUN_AGENT_SECRET` | *(unset)* | Bearer token required by `POST /api/run-agent` |
+| `ALLOWED_ORIGINS` | *(unset)* | Comma-separated CORS allowlist (blank = same-origin) |
+| `MCP_SHEETS_SERVER_URL` | *(unset)* | Remote MCP URL for Google Sheets |
+| `MCP_SHEETS_TOKEN` | *(unset)* | Auth token for Google Sheets MCP server |
+| `LEADS_SPREADSHEET` | *(unset)* | Sheet name or URL to read |
+| `MCP_GMAIL_SERVER_URL` | *(unset)* | Remote MCP URL for Gmail |
+| `MCP_GMAIL_TOKEN` | *(unset)* | Auth token for Gmail MCP server |
+| `ENABLE_LIVE_SEND` | *(unset)* | Must be `true` to enable live Gmail sending |
+
+## Dashboard features
+
+- Status filter pills (`All`, `New`, `Warm`, `Stale`, `Cold`) with live counts
+- Search across name, company, email, source, interest, and notes
+- Sort by `Default`, `Oldest Contact`, or `Name (A–Z)`
+- Expandable lead tickets showing **email** (`mailto:` link), source, notes, generated **subject**, and draft body
+- One-click **Copy Draft** and **Open in Mail** actions on every drafted receipt
+- Inline warnings banner, explicit `MOCK FALLBACK` / send-error badges, cooldown-skipped notices, and a dynamic footer matching active modes
+- Inline `RUN_AGENT_SECRET` prompt when `POST /api/run-agent` returns `401`
 
 ## Project layout
 
-```
-run.py                              CLI entrypoint
-vercel.json                         Vercel build config (see Deploy below)
-api/run-agent.py                    live endpoint behind "Run Agent Now"
-data/leads.json                     sample "CRM" data
+```text
+run.py                              CLI entrypoint (loads .env automatically)
+vercel.json                         Vercel config (buildCommand runs --dry-run)
+pyproject.toml                      pytest & ruff configuration
+requirements.txt                    runtime dependency (anthropic for live mode)
+requirements-dev.txt                dev dependencies (pytest, ruff)
+.env.example                        environment variable template
+.github/workflows/ci.yml            GitHub Actions CI (Python 3.11 & 3.12)
+api/run-agent.py                    protected POST /api/run-agent endpoint
+data/leads.json                     sample lead dataset
 lead_followup_bot/
+  config.py                         shared config, .env loader, validators, client factory
   models.py                         Lead dataclass
-  lead_source.py                    LeadSource interface + implementations
-  scorer.py                         new / warm / stale / cold classification
-  drafter.py                        Claude API call + offline fallback
-  notifier.py                       Notifier interface + implementations
-  mcp_client.py                     shared MCP-connector call helper
-  agent.py                          orchestrates the pipeline
-  report.py                         builds the HTML dashboard
-  templates/dashboard_template.html the dashboard itself
+  lead_source.py                    LeadSource interface + Local/Sheets implementations
+  scorer.py                         new / warm / stale / cold classification (UTC)
+  drafter.py                        stage-aware Claude drafting + template fallback
+  notifier.py                       Notifier interface + Log/Gmail MCP implementations
+  mcp_client.py                     shared remote MCP connector helper
+  agent.py                          pipeline orchestration, concurrency, cooldown dedup
+  report.py                         XSS-safe HTML dashboard builder
+  templates/dashboard_template.html Shift Log dashboard UI
+tests/
+  test_bot.py                       unit tests (no external API calls required)
 output/
-  run_log.json                      machine-readable run summary
-  index.html                        open this in a browser
+  run_log.json                      machine-readable run summary (generated)
+  index.html                        self-contained HTML dashboard (generated)
 ```
 
 ## Deploy to Vercel
 
-Two things happen on deploy:
+1. Import this repository on [vercel.com](https://vercel.com) (**Add New → Project**).
+2. Vercel reads `vercel.json` automatically (`buildCommand: python3 run.py --dry-run`, `outputDirectory: output`).
+3. Deploy — the dashboard loads from the static build snapshot and **Run Agent Now** calls `api/run-agent.py`.
+4. To enable live Claude drafting, set `ANTHROPIC_API_KEY` in **Project Settings → Environment Variables**.
+5. Before enabling `ENABLE_LIVE_SEND=true`, also set `RUN_AGENT_SECRET` (and replace `data/leads.json` with a live Google Sheet or your own test email).
 
-1. **Build step** â€” `python3 run.py` runs for real on Vercel's build
-   machine (Python is included by default) and writes
-   `output/index.html`. That's your instant-loading snapshot, current as
-   of the last deploy.
-2. **Live endpoint** â€” `api/run-agent.py` deploys as its own Vercel
-   Python Function. It's the same `run_agent()` pipeline, imported
-   directly from `lead_followup_bot/`, just triggered per-request instead
-   of at build time. The dashboard's **Run Agent Now** button calls it,
-   swaps in the fresh response, and re-renders the ticket list client-side
-   â€” no page reload.
+To test the live endpoint locally before deploying, install the [Vercel CLI](https://vercel.com/docs/cli) and run `vercel dev`.
 
-Steps:
+## Development & testing
 
-1. Push this repo to GitHub (see the git instructions above).
-2. On [vercel.com](https://vercel.com), **Add New â†’ Project**, import the repo.
-3. Framework Preset: it should read `vercel.json` automatically â€” if it
-   asks, choose **Other**.
-4. Deploy, then open the `.vercel.app` URL and click **Run Agent Now**.
+```bash
+pip install -r requirements-dev.txt
+ruff check lead_followup_bot api tests run.py
+pytest -v
+python run.py --today 2026-07-02 --dry-run
+```
 
-By default the button runs in offline/mock mode â€” same as the CLI, same
-reasoning: a demo shouldn't depend on an API key being present.
-
-**To enable live Claude drafting on the button:** in Vercel â†’ Project
-Settings â†’ Environment Variables, add `ANTHROPIC_API_KEY`. Nothing else
-to change â€” `anthropic` is already in `requirements.txt`, so Vercel
-installs it automatically when it builds the function.
-
-**To enable the live Sheets/Gmail connectors:** add their env vars the
-same way â€” see [Live connectors via MCP](#live-connectors-via-mcp) for
-which ones and what they need to point at.
-
-**Testing the live endpoint locally**, without deploying: install the
-[Vercel CLI](https://vercel.com/docs/cli) and run `vercel dev` â€” it
-serves both the static dashboard and `api/run-agent.py` together on
-`localhost`, exactly as they'll behave once deployed. Opening
-`output/index.html` directly as a local file also works for browsing the
-snapshot, but the button will report it can't reach the endpoint â€” that
-part only exists once something is actually serving `/api/*`.
-## Hardening, CLI Options & Tests
-
-- **Automatic `.env` loading** — `run.py` loads `.env` using Python's standard library (no `python-dotenv` required); existing environment variables always take precedence.
-- **Safer runs & deduplication** — pass `--dry-run` to suppress live sending, `--sent-log output/sent.json --cooldown-days 7` to skip leads emailed recently, and `--max-workers 4` to control concurrency.
-- **Protected HTTP endpoint** — set `RUN_AGENT_SECRET` to require `Authorization: Bearer <secret>` on `POST /api/run-agent`, and `ALLOWED_ORIGINS` for cross-origin allowlisting (same-origin by default). If `ENABLE_LIVE_SEND=true` without `RUN_AGENT_SECRET`, the endpoint automatically runs in dry-run mode.
-- **Dashboard UX** — displays each lead's email, generated subject line, Copy Draft / Open in Mail actions, search and sort controls, configuration warnings, and any `mock-fallback` or send errors.
-- **Tests & CI** — run locally with `pip install -r requirements-dev.txt && ruff check lead_followup_bot api tests run.py && pytest -v`. GitHub Actions runs lint, tests, and a CLI smoke check on Python 3.11 and 3.12.
+GitHub Actions runs all three checks automatically on Python 3.11 and 3.12 for every push and pull request to `main`.
