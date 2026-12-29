@@ -6,24 +6,27 @@ as a static file. All the data is inlined at generation time.
 
 import json
 from pathlib import Path
+import re
 
 TEMPLATE_PATH = Path(__file__).parent / "templates" / "dashboard_template.html"
 PLACEHOLDER = "%%RUN_DATA_JSON%%"
 
 
+def safe_embed_json(data: dict) -> str:
+    """Serialize data safely for inline embedding inside a <script> block."""
+    raw = json.dumps(data)
+    # Case-insensitive escape so </script, </SCRIPT, or </Script can never close the tag.
+    escaped = re.sub(r"</script", r"<\/script", raw, flags=re.IGNORECASE)
+    # Escape JS line separators that break older parsers.
+    return escaped.replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+
+
 def build_dashboard(run_summary: dict, output_path: str) -> str:
-    template = TEMPLATE_PATH.read_text()
-
-    # Defensive: if a lead's notes/interest field ever contains the literal
-    # string "</script", an unescaped embed would truncate the script block
-    # early in the browser. Once leads come from a real CRM instead of a
-    # hand-written sample file, this is no longer a hypothetical.
-    safe_json = json.dumps(run_summary).replace("</script", "<\\/script")
-
-    html = template.replace(PLACEHOLDER, safe_json)
+    template = TEMPLATE_PATH.read_text(encoding="utf-8")
+    html = template.replace(PLACEHOLDER, safe_embed_json(run_summary))
 
     out_path = Path(output_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(html)
+    out_path.write_text(html, encoding="utf-8")
 
     return str(out_path)

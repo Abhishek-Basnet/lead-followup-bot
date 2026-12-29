@@ -112,8 +112,38 @@
     color: rgba(236, 230, 211, 0.9);
   }
 
+  .meta-chip--warn {
+    border-color: #E0B87C;
+    color: #F2D7A8;
+    background: rgba(184, 134, 59, 0.22);
+  }
+
+  .warnings-box {
+    margin: 0 0 16px;
+    padding: 10px 12px;
+    border-left: 3px solid #E0B87C;
+    background: rgba(236, 230, 211, 0.09);
+    border-radius: 0 4px 4px 0;
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    line-height: 1.5;
+    color: #F2D7A8;
+  }
+
+  .warnings-box ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+
   .shift-header__action {
     margin-bottom: 16px;
+  }
+
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
   }
 
   .run-btn {
@@ -136,6 +166,21 @@
   .run-btn:disabled {
     opacity: 0.65;
     cursor: default;
+  }
+
+  .token-input {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 9px 10px;
+    border-radius: 4px;
+    border: 1px solid rgba(236, 230, 211, 0.4);
+    background: rgba(36, 38, 31, 0.35);
+    color: var(--paper);
+    min-width: 210px;
+  }
+
+  .token-input::placeholder {
+    color: rgba(236, 230, 211, 0.55);
   }
 
   .run-status {
@@ -186,7 +231,38 @@
   .stat-chip--stale .stat-chip__num { color: #E0B87C; }
   .stat-chip--cold .stat-chip__num { color: #E3A08F; }
 
-  /* ---------- Filter bar ---------- */
+  /* ---------- Controls ---------- */
+
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .search-input {
+    flex: 1;
+    min-width: 200px;
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    padding: 8px 12px;
+    border-radius: 4px;
+    border: 1px solid rgba(36, 38, 31, 0.28);
+    background: rgba(255, 255, 255, 0.4);
+    color: var(--ink);
+  }
+
+  .sort-select {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+    padding: 8px 10px;
+    border-radius: 4px;
+    border: 1px solid rgba(36, 38, 31, 0.28);
+    background: rgba(255, 255, 255, 0.4);
+    color: var(--ink);
+  }
 
   .filter-bar {
     display: flex;
@@ -382,6 +458,12 @@
   .detail-row dd {
     margin: 0;
     flex: 1;
+    word-break: break-word;
+  }
+
+  .detail-row dd a {
+    text-decoration: underline;
+    text-decoration-color: rgba(47, 74, 62, 0.45);
   }
 
   .receipt {
@@ -392,12 +474,30 @@
     background: var(--paper-dim);
   }
 
+  .receipt__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
   .receipt__label {
     font-family: var(--font-mono);
     font-size: 0.63rem;
     letter-spacing: 0.1em;
     color: var(--ink-soft);
-    margin-bottom: 8px;
+  }
+
+  .receipt__subject {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--pine);
+    margin: 0 0 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid rgba(36, 38, 31, 0.12);
   }
 
   .receipt__body {
@@ -407,6 +507,42 @@
     white-space: pre-wrap;
     color: var(--ink);
     margin: 0;
+  }
+
+  .receipt__error {
+    margin: 10px 0 0;
+    padding: 6px 9px;
+    border-radius: 3px;
+    background: rgba(139, 59, 41, 0.1);
+    color: var(--status-cold);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    line-height: 1.45;
+  }
+
+  .receipt__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .mini-btn {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border-radius: 3px;
+    border: 1px solid rgba(47, 74, 62, 0.35);
+    background: transparent;
+    color: var(--pine);
+    text-decoration: none;
+    display: inline-block;
+  }
+
+  .mini-btn:hover {
+    background: rgba(47, 74, 62, 0.08);
   }
 
   .no-action {
@@ -466,8 +602,12 @@
         <span class="meta-chip" id="meta-source"></span>
         <span class="meta-chip" id="meta-send"></span>
       </div>
+      <div id="warnings-box" class="warnings-box" hidden></div>
       <div class="shift-header__action">
-        <button id="run-agent-btn" class="run-btn" type="button">Run Agent Now</button>
+        <div class="action-row">
+          <button id="run-agent-btn" class="run-btn" type="button">Run Agent Now</button>
+          <input id="run-token-input" class="token-input" type="password" placeholder="RUN_AGENT_SECRET token" autocomplete="off" hidden />
+        </div>
         <p id="run-status" class="run-status" role="status" aria-live="polite" hidden></p>
       </div>
       <div class="shift-header__stats" id="stat-row"></div>
@@ -475,6 +615,15 @@
   </header>
 
   <div class="wrap">
+    <div class="controls-bar">
+      <input id="search-input" class="search-input" type="search" placeholder="Search leads by name, company, email, interest, or notes…" aria-label="Search leads" />
+      <select id="sort-select" class="sort-select" aria-label="Sort leads">
+        <option value="default">Sort: Default</option>
+        <option value="oldest">Sort: Oldest Contact</option>
+        <option value="name">Sort: Name (A–Z)</option>
+      </select>
+    </div>
+
     <nav class="filter-bar" aria-label="Filter leads by status">
       <button class="filter-btn is-active" data-filter="all" type="button">All <span id="count-all"></span></button>
       <button class="filter-btn" data-filter="new" type="button">New <span id="count-new"></span></button>
@@ -484,17 +633,22 @@
     </nav>
 
     <main class="ticket-list" id="ticket-list" aria-live="polite"></main>
-    <p class="empty-state" id="empty-state" hidden>No leads match this filter.</p>
+    <p class="empty-state" id="empty-state" hidden>No leads match your current filter or search.</p>
   </div>
 
   <footer class="shift-footer">
-    <p>Reading leads from a local file today — swaps to Google Sheets or Airtable without touching this dashboard. Drafts are logged here, not sent — swaps to Resend or SendGrid the same way.</p>
+    <p id="footer-text"></p>
   </footer>
 
 <script>
   let DATA = %%RUN_DATA_JSON%%;
 
+  const STATUS_ORDER = ['new', 'warm', 'stale', 'cold'];
   const STATUS_LABEL = { new: 'New', warm: 'Warm', stale: 'Stale', cold: 'Cold' };
+
+  function safeStatus(raw) {
+    return STATUS_ORDER.includes(raw) ? raw : 'stale';
+  }
 
   function escapeHtml(str) {
     const div = document.createElement('div');
@@ -510,29 +664,46 @@
     return `Contacted ${d} days ago`;
   }
 
+  function buildMailtoHref(entry) {
+    const email = encodeURIComponent(entry.email || '');
+    const subject = encodeURIComponent(entry.subject || '');
+    const body = encodeURIComponent(entry.draft || '');
+    return `mailto:${email}?subject=${subject}&body=${body}`;
+  }
+
   function renderStats() {
-    const order = ['new', 'warm', 'stale', 'cold'];
-    document.getElementById('stat-row').innerHTML = order.map(s => `
+    document.getElementById('stat-row').innerHTML = STATUS_ORDER.map(s => `
       <div class="stat-chip stat-chip--${s}">
-        <span class="stat-chip__num">${DATA.counts[s]}</span>
+        <span class="stat-chip__num">${Number(DATA.counts[s] || 0)}</span>
         <span class="stat-chip__label">${STATUS_LABEL[s]}</span>
       </div>
     `).join('');
 
-    document.getElementById('meta-run-at').textContent = DATA.run_at.replace('T', ' ');
+    document.getElementById('meta-run-at').textContent = (DATA.run_at || '').replace('T', ' ');
 
-    const modes = new Set(DATA.leads.filter(l => l.draft_mode).map(l => l.draft_mode));
+    const modes = new Set((DATA.leads || []).filter(l => l.draft_mode).map(l => l.draft_mode));
+    const modeChip = document.getElementById('meta-mode');
+    modeChip.classList.remove('meta-chip--warn');
     let modeLabel = 'NO DRAFTS THIS RUN';
-    if (modes.has('live')) modeLabel = 'LIVE — CLAUDE API';
-    else if (modes.size) modeLabel = 'MOCK — OFFLINE TEMPLATE';
-    document.getElementById('meta-mode').textContent = modeLabel;
+    if (modes.has('mock-fallback') && modes.has('live')) {
+      modeLabel = 'MIXED — LIVE + FALLBACK';
+      modeChip.classList.add('meta-chip--warn');
+    } else if (modes.has('mock-fallback')) {
+      modeLabel = 'FALLBACK — CLAUDE ERROR';
+      modeChip.classList.add('meta-chip--warn');
+    } else if (modes.has('live')) {
+      modeLabel = 'LIVE — CLAUDE API';
+    } else if (modes.size) {
+      modeLabel = 'MOCK — OFFLINE TEMPLATE';
+    }
+    modeChip.textContent = modeLabel;
 
     const SOURCE_LABEL = {
       LocalFileLeadSource: 'SOURCE: LOCAL FILE',
       MCPGoogleSheetsLeadSource: 'SOURCE: SHEETS (LIVE)',
     };
     const SEND_LABEL = {
-      LogNotifier: 'SEND: LOGGED ONLY',
+      LogNotifier: DATA.dry_run ? 'SEND: DRY RUN' : 'SEND: LOGGED ONLY',
       MCPGmailNotifier: 'SEND: GMAIL (LIVE)',
     };
     document.getElementById('meta-source').textContent =
@@ -540,25 +711,78 @@
     document.getElementById('meta-send').textContent =
       SEND_LABEL[DATA.notifier_mode] || 'SEND: LOGGED ONLY';
 
+    const warningsBox = document.getElementById('warnings-box');
+    const warnings = Array.isArray(DATA.warnings) ? DATA.warnings : [];
+    if (warnings.length) {
+      warningsBox.innerHTML = `<ul>${warnings.map(w => `<li>${escapeHtml(w)}</li>`).join('')}</ul>`;
+      warningsBox.hidden = false;
+    } else {
+      warningsBox.hidden = true;
+      warningsBox.innerHTML = '';
+    }
+
+    const sourceSummary = DATA.lead_source_mode === 'MCPGoogleSheetsLeadSource'
+      ? 'Reading leads live from Google Sheets via MCP.'
+      : 'Reading leads from a local JSON file (swaps to Google Sheets or Airtable without touching this dashboard).';
+    const sendSummary = DATA.notifier_mode === 'MCPGmailNotifier'
+      ? 'Sending follow-ups live via Gmail MCP.'
+      : 'Drafts are logged here, not sent (swaps to Gmail MCP, Resend, or SendGrid the same way).';
+    document.getElementById('footer-text').textContent = `${sourceSummary} ${sendSummary}`;
+
     document.getElementById('count-all').textContent = DATA.total_leads;
-    order.forEach(s => {
-      document.getElementById(`count-${s}`).textContent = DATA.counts[s];
+    STATUS_ORDER.forEach(s => {
+      document.getElementById(`count-${s}`).textContent = Number(DATA.counts[s] || 0);
     });
   }
 
   function ticketHtml(entry, index) {
-    const status = entry.status;
-    let receiptLabel = `DRAFTED &middot; ${entry.draft_mode === 'live' ? 'LIVE' : 'MOCK'}`;
+    const status = safeStatus(entry.status);
+    let modeText = 'MOCK';
+    if (entry.draft_mode === 'live') modeText = 'LIVE';
+    else if (entry.draft_mode === 'mock-fallback') modeText = 'MOCK FALLBACK';
+
+    let receiptLabel = `DRAFTED &middot; ${modeText}`;
     if (entry.sent === true) receiptLabel += ' &middot; SENT VIA GMAIL';
     else if (entry.sent_channel === 'log-fallback') receiptLabel += ' &middot; SEND FAILED, LOGGED';
 
-    const draftSection = entry.draft
-      ? `
+    const errorLines = [];
+    if (entry.draft_error) errorLines.push(`Draft error: ${entry.draft_error}`);
+    if (entry.send_error) errorLines.push(`Send error: ${entry.send_error}`);
+    const errorHtml = errorLines.length
+      ? `<p class="receipt__error">${errorLines.map(escapeHtml).join('<br>')}</p>`
+      : '';
+
+    const subjectHtml = entry.subject
+      ? `<p class="receipt__subject">Subject: ${escapeHtml(entry.subject)}</p>`
+      : '';
+
+    let draftSection;
+    if (entry.draft) {
+      const mailtoBtn = entry.email
+        ? `<a class="mini-btn" href="${escapeHtml(buildMailtoHref(entry))}">Open in Mail</a>`
+        : '';
+      draftSection = `
         <div class="receipt">
-          <div class="receipt__label">${receiptLabel}</div>
+          <div class="receipt__header">
+            <span class="receipt__label">${receiptLabel}</span>
+          </div>
+          ${subjectHtml}
           <pre class="receipt__body">${escapeHtml(entry.draft)}</pre>
-        </div>`
-      : `<p class="no-action">No action needed — contacted recently.</p>`;
+          ${errorHtml}
+          <div class="receipt__actions">
+            <button class="mini-btn copy-btn" type="button" data-copy-index="${index}">Copy Draft</button>
+            ${mailtoBtn}
+          </div>
+        </div>`;
+    } else if (entry.action === 'cooldown-skipped') {
+      draftSection = `<p class="no-action">Skipped — already contacted within the configured send cooldown window.</p>`;
+    } else {
+      draftSection = `<p class="no-action">No action needed — contacted recently.</p>`;
+    }
+
+    const emailHtml = entry.email
+      ? `<a href="mailto:${escapeHtml(entry.email)}">${escapeHtml(entry.email)}</a>`
+      : '—';
 
     return `
       <article class="ticket" data-status="${status}" style="animation-delay:${Math.min(index * 30, 300)}ms">
@@ -566,13 +790,13 @@
         <div class="ticket__body">
           <button class="ticket__toggle" aria-expanded="false" type="button">
             <div class="ticket__headline">
-              <span class="ticket__id">${entry.id}</span>
+              <span class="ticket__id">${escapeHtml(entry.id)}</span>
               <h2 class="ticket__name">${escapeHtml(entry.name)}</h2>
               <span class="stamp stamp--${status}">${STATUS_LABEL[status]}</span>
             </div>
             <div class="ticket__sub">
               <span>${escapeHtml(entry.company || '')}</span>
-              <span class="dot">&middot;</span>
+              ${entry.company ? '<span class="dot">&middot;</span>' : ''}
               <span>${escapeHtml(entry.interest)}</span>
             </div>
             <div class="ticket__meta-row">
@@ -582,6 +806,7 @@
           </button>
           <div class="ticket__detail">
             <dl>
+              <div class="detail-row"><dt>Email</dt><dd>${emailHtml}</dd></div>
               <div class="detail-row"><dt>Source</dt><dd>${escapeHtml(entry.source)}</dd></div>
               <div class="detail-row"><dt>Notes</dt><dd>${escapeHtml(entry.notes || '—')}</dd></div>
             </dl>
@@ -592,10 +817,39 @@
     `;
   }
 
-  function renderTickets(filter) {
+  function getFilteredLeads() {
+    const filter = currentFilter();
+    const query = (document.getElementById('search-input').value || '').trim().toLowerCase();
+    const sort = document.getElementById('sort-select').value;
+
+    let leads = (DATA.leads || []).filter(l => {
+      if (filter !== 'all' && safeStatus(l.status) !== filter) return false;
+      if (!query) return true;
+      const haystack = [l.id, l.name, l.company, l.email, l.source, l.interest, l.notes]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+
+    if (sort === 'oldest') {
+      leads = [...leads].sort((a, b) => {
+        if (a.days_since_contact === null && b.days_since_contact === null) return 0;
+        if (a.days_since_contact === null) return -1;
+        if (b.days_since_contact === null) return 1;
+        return b.days_since_contact - a.days_since_contact;
+      });
+    } else if (sort === 'name') {
+      leads = [...leads].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    }
+
+    return leads;
+  }
+
+  function renderTickets() {
     const list = document.getElementById('ticket-list');
     const empty = document.getElementById('empty-state');
-    const leads = filter === 'all' ? DATA.leads : DATA.leads.filter(l => l.status === filter);
+    const leads = getFilteredLeads();
 
     if (!leads.length) {
       list.innerHTML = '';
@@ -613,17 +867,36 @@
         detail.style.maxHeight = expanded ? null : detail.scrollHeight + 'px';
       });
     });
+
+    list.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const entry = leads[Number(btn.dataset.copyIndex)];
+        if (!entry) return;
+        const text = entry.subject ? `Subject: ${entry.subject}\n\n${entry.draft}` : entry.draft;
+        try {
+          await navigator.clipboard.writeText(text);
+          const original = btn.textContent;
+          btn.textContent = 'Copied';
+          setTimeout(() => { btn.textContent = original; }, 1400);
+        } catch {
+          btn.textContent = 'Copy Failed';
+          setTimeout(() => { btn.textContent = 'Copy Draft'; }, 1400);
+        }
+      });
+    });
   }
 
-  function initFilters() {
+  function initControls() {
     const buttons = document.querySelectorAll('.filter-btn');
     buttons.forEach(btn => {
       btn.addEventListener('click', () => {
         buttons.forEach(b => b.classList.remove('is-active'));
         btn.classList.add('is-active');
-        renderTickets(btn.dataset.filter);
+        renderTickets();
       });
     });
+    document.getElementById('search-input').addEventListener('input', renderTickets);
+    document.getElementById('sort-select').addEventListener('change', renderTickets);
   }
 
   function currentFilter() {
@@ -634,19 +907,33 @@
   async function runAgentLive() {
     const btn = document.getElementById('run-agent-btn');
     const status = document.getElementById('run-status');
+    const tokenInput = document.getElementById('run-token-input');
 
     btn.disabled = true;
     btn.textContent = 'Running…';
     status.hidden = true;
     status.classList.remove('is-error');
 
+    const headers = { 'Content-Type': 'application/json' };
+    const token = (tokenInput.value || '').trim();
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+
     try {
-      const res = await fetch('/api/run-agent', { method: 'POST' });
+      const res = await fetch('/api/run-agent', { method: 'POST', headers });
+      if (res.status === 401) {
+        tokenInput.hidden = false;
+        tokenInput.focus();
+        status.textContent = 'Authentication required — enter RUN_AGENT_SECRET and click Run Agent Now again.';
+        status.classList.add('is-error');
+        status.hidden = false;
+        return;
+      }
       if (!res.ok) throw new Error(`Server responded ${res.status}`);
       DATA = await res.json();
       renderStats();
-      renderTickets(currentFilter());
-      status.textContent = 'Live run complete — leads rescored and follow-ups redrafted just now.';
+      renderTickets();
+      const suffix = DATA.fallback_count ? ` (${DATA.fallback_count} fell back to templates)` : '';
+      status.textContent = `Live run complete — leads rescored and follow-ups redrafted just now${suffix}.`;
       status.hidden = false;
     } catch (err) {
       status.textContent = "Couldn't reach the live agent — this endpoint only runs once deployed on Vercel (or via \u2018vercel dev\u2019 locally). Showing the last available run instead.";
@@ -661,8 +948,8 @@
   document.getElementById('run-agent-btn').addEventListener('click', runAgentLive);
 
   renderStats();
-  initFilters();
-  renderTickets('all');
+  initControls();
+  renderTickets();
 </script>
 
 </body>
