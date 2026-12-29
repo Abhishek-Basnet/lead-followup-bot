@@ -10,8 +10,6 @@ from types import SimpleNamespace
 import pytest
 
 from lead_followup_bot.agent import run_agent
-
-ROOT = Path(__file__).resolve().parent.parent
 from lead_followup_bot.config import (
     DEFAULT_MODEL,
     get_model,
@@ -29,6 +27,8 @@ from lead_followup_bot.models import Lead
 from lead_followup_bot.notifier import LogNotifier, MCPGmailNotifier
 from lead_followup_bot.report import build_dashboard, safe_embed_json
 from lead_followup_bot.scorer import score_lead
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def _make_lead(**overrides):
